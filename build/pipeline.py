@@ -1930,14 +1930,30 @@ def render(corr, px, oh, leaders, fund, macro, members, themes, index_date, prob
     # JSON 문자열 안에서 \u003c 는 "<" 와 같은 값이므로 내용은 변하지 않는다.
     blob = lambda o: (json.dumps(o, separators=(",", ":"), ensure_ascii=False)
                         .replace("<", "\\u003c"))
+    # 큰 데이터(시세·상관계수·재무 등)는 index.html 에 심지 않고 d/*.js 로 따로 쓴다.
+    # 통째로 심으면 페이지 하나가 60MB를 넘어 검색·광고 크롤러가 끝까지 읽지 못하고
+    # (구글봇은 HTML 앞 15MB만 읽는다) 첫 화면도 늦게 뜬다. 일반 <script src> 는
+    # 순서대로 막고 실행되므로, 본문 스크립트보다 먼저 넣어 두면
+    # "const PX = window.__MC.PX" 가 예전과 똑같이 동기적으로 값을 받는다.
+    ver = re.sub(r"\D", "", meta["built"])[:14]
+    data_dir = os.path.join(out_dir, "d")
+    os.makedirs(data_dir, exist_ok=True)
+    data_tags = []
+    for key, obj in (("CORR", corr), ("PX", px), ("OH", oh), ("NODES", nodes),
+                     ("FUND", fund), ("THIRTEENF", thirteenf or {}), ("MACRO", macro)):
+        name = key.lower() + ".js"
+        open(os.path.join(data_dir, name), "w").write(
+            f"(window.__MC=window.__MC||{{}}).{key}={blob(obj)};\n")
+        log(f"wrote d/{name}  {os.path.getsize(os.path.join(data_dir, name))/1024/1024:.2f} MB")
+        data_tags.append(f'<script src="d/{name}?v={ver}"></script>')
     body = (tpl.replace("/*__CANDLE_ENGINE__*/", engine, 1)
-               .replace("/*__CORR__*/", blob(corr))
-               .replace("/*__PX__*/", blob(px))
-               .replace("/*__OH__*/", blob(oh))
-               .replace("/*__NODES__*/", blob(nodes))
-               .replace("/*__FUND__*/", blob(fund))
-               .replace("/*__THIRTEENF__*/", blob(thirteenf or {}))
-               .replace("/*__MACRO__*/", blob(macro))
+               .replace("/*__CORR__*/", "window.__MC.CORR")
+               .replace("/*__PX__*/", "window.__MC.PX")
+               .replace("/*__OH__*/", "window.__MC.OH")
+               .replace("/*__NODES__*/", "window.__MC.NODES")
+               .replace("/*__FUND__*/", "window.__MC.FUND")
+               .replace("/*__THIRTEENF__*/", "window.__MC.THIRTEENF")
+               .replace("/*__MACRO__*/", "window.__MC.MACRO")
                .replace("/*__META__*/", blob(meta))
                .replace("/*__AUTH__*/", blob(auth))
                .replace("/*__BRIDGE__*/", blob(bridge_src), 1)
@@ -1969,6 +1985,7 @@ def render(corr, px, oh, leaders, fund, macro, members, themes, index_date, prob
 <meta property="og:title" content="머니 커넥션">
 <meta property="og:description" content="돈이 어디에서 어디로 흐르는지 — 나스닥100 · 코스피100 · 미국 ETF · 암호화폐 · 금을 한 네트워크에서 비교합니다. 매일 자동 갱신.">
 <link rel="icon" href="{icon}">
+{chr(10).join(data_tags)}
 </head>
 <body>
 {body}
