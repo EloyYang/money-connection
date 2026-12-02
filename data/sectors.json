@@ -2543,6 +2543,12 @@
   "theme": 1,
   "why": "industry:Computer Manufacturing"
  },
+ "SN": {
+  "industry": "Consumer Electronics/Appliances",
+  "sector": "Consumer Discretionary",
+  "theme": 6,
+  "why": "industry:Consumer Electronics/Appliances"
+ },
  "SNA": {
   "industry": "Industrial Machinery/Components",
   "sector": "Consumer Discretionary",
