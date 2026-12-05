@@ -2435,6 +2435,12 @@
   "theme": 4,
   "why": "override"
  },
+ "RKT": {
+  "industry": "Finance: Consumer Services",
+  "sector": "Finance",
+  "theme": 5,
+  "why": "industry:Finance: Consumer Services"
+ },
  "RL": {
   "industry": "Garments and Clothing",
   "sector": "Industrials",
