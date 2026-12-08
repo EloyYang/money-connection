@@ -2549,6 +2549,12 @@
   "theme": 1,
   "why": "industry:Computer Manufacturing"
  },
+ "SMDS": {
+  "industry": "Containers/Packaging",
+  "sector": "Consumer Discretionary",
+  "theme": 8,
+  "why": "industry:Containers/Packaging"
+ },
  "SN": {
   "industry": "Consumer Electronics/Appliances",
   "sector": "Consumer Discretionary",
