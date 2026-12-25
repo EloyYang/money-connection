@@ -24,6 +24,7 @@ Usage:  python3 build/pipeline.py [--out dist] [--cache cache] [--max-workers 4]
 from __future__ import annotations
 import argparse, datetime, io, json, math, os, re, sys, time, urllib.error, urllib.request, zipfile
 import xml.etree.ElementTree as ET
+from html import unescape
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -46,7 +47,40 @@ CORR_WINDOW_DAYS = 365   # correlation/network uses the most recent calendar yea
 def log(msg): print(f"[{datetime.datetime.now():%H:%M:%S}] {msg}", flush=True)
 
 
+# 나스닥 API 가 통째로 응답하지 않으면 종목 수백 개가 각각 타임아웃을 기다리다
+# 빌드가 몇 시간씩 걸린다. 연속으로 이만큼 실패하면 이번 실행에서는 더 부르지 않는다.
+NASDAQ_HOST = "https://api.nasdaq.com/"
+NASDAQ_MAX_FAILS = 3
+_nasdaq_fails = 0
+
+
+def nasdaq_down():
+    return _nasdaq_fails >= NASDAQ_MAX_FAILS
+
+
 def get_json(url, retries=4, timeout=30, headers=None):
+    """나스닥 주소만 연속 실패를 세어 차단기를 건다. 404 같은 응답은
+    그 종목만의 문제라 세지 않지만, 403·429 는 우리를 막은 것이므로 센다."""
+    global _nasdaq_fails
+    if not url.startswith(NASDAQ_HOST):
+        return _get_json(url, retries, timeout, headers)
+    if nasdaq_down():
+        raise RuntimeError("나스닥 API 무응답 — 이번 실행에서는 건너뜀")
+    try:
+        d = _get_json(url, retries, timeout, headers)
+    except RuntimeError as e:
+        cause = e.__cause__
+        if not isinstance(cause, urllib.error.HTTPError) or cause.code in (403, 429):
+            _nasdaq_fails += 1
+            if _nasdaq_fails == NASDAQ_MAX_FAILS:
+                print("::warning::나스닥 API 가 응답하지 않아 대체 소스(위키백과·야후·캐시)로 빌드합니다", flush=True)
+        raise
+    if not nasdaq_down():
+        _nasdaq_fails = 0
+    return d
+
+
+def _get_json(url, retries, timeout, headers):
     last = None
     h = dict(HEADERS)
     if headers: h.update(headers)
@@ -58,7 +92,7 @@ def get_json(url, retries=4, timeout=30, headers=None):
         except Exception as e:                       # noqa: BLE001 - any failure is retryable here
             last = e
             time.sleep(1.5 * (attempt + 1))
-    raise RuntimeError(f"GET failed after {retries} tries: {url} ({last})")
+    raise RuntimeError(f"GET failed after {retries} tries: {url} ({last})") from last
 
 
 def get_text(url, encoding="utf-8", retries=4, timeout=30, headers=None):
@@ -80,8 +114,43 @@ def get_text(url, encoding="utf-8", retries=4, timeout=30, headers=None):
 # --------------------------------------------------------------------------
 # 1. membership
 # --------------------------------------------------------------------------
+NDX_MIN_MEMBERS = 95
+
+
 def fetch_constituents():
-    d = get_json("https://api.nasdaq.com/api/quote/list-type/nasdaq100")
+    """1순위 나스닥 API, 막히면 위키백과 구성종목 표. 둘 다 안 되면 명단 없이
+    지수를 계산할 수 없으므로 빌드를 멈춘다(기존 배포본은 그대로 남는다)."""
+    try:
+        return _constituents_from_nasdaq()
+    except Exception as e:                            # noqa: BLE001
+        log(f"  ! 나스닥100 명단을 나스닥에서 못 받아 왔습니다 ({e}) — 위키백과로 대체합니다")
+    out = _constituents_from_wikipedia()
+    if len(out) < NDX_MIN_MEMBERS:
+        raise RuntimeError(f"위키백과 나스닥100 종목이 {len(out)}개뿐 — 페이지 구조가 바뀐 것으로 보임")
+    as_of = expected_us_session().strftime("%b %d, %Y")
+    log(f"Nasdaq-100 members: {len(out)} (위키백과, {as_of})")
+    return out, as_of
+
+
+def _constituents_from_wikipedia():
+    html = get_text("https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies")
+    i = html.index('id="constituents"')
+    table = html[i:html.index("</table>", i)]
+    out = {}
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.S):
+        c = [unescape(re.sub(r"<[^>]+>", "", x)).strip()
+             for x in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+        if len(c) < 5 or not _TICKER_RE.match(c[0]):
+            continue
+        # 업종은 새로 편입돼 sectors.json 에 없는 종목을 분류할 때만 쓴다
+        out[c[0]] = {"name": c[1], "market_cap": 0.0, "quote_px": None,
+                     "asset_class": "us_stock", "currency": "USD", "source": "nasdaq_stock",
+                     "sector_hint": c[3], "industry_hint": c[4]}
+    return out
+
+
+def _constituents_from_nasdaq():
+    d = get_json("https://api.nasdaq.com/api/quote/list-type/nasdaq100", retries=2)
     rows = d["data"]["data"]["rows"]
     out = {}
     for r in rows:
@@ -255,6 +324,24 @@ def fetch_sp500(cache_path=None):
     return out
 
 
+def apply_cap_cache(us_members, cache_path):
+    """새로 받은 시가총액은 저장하고, 못 받은 종목은 마지막 값을 쓴다. 이게 없으면
+    거래대금 근사로 넘어가 지수 가중치와 노드 크기가 크게 틀어진다."""
+    caps = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
+    reused = 0
+    for t, m in us_members.items():
+        if m["market_cap"]:
+            caps[t] = m["market_cap"]
+        elif caps.get(t):
+            m["market_cap"] = caps[t]
+            reused += 1
+    if reused:
+        log(f"  시가총액 {reused}개는 마지막으로 받은 값을 씁니다")
+    caps = {t: caps[t] for t in us_members if t in caps}
+    with open(cache_path, "w") as f:
+        json.dump(caps, f, indent=1, sort_keys=True)
+
+
 def fetch_sp500_quotes(tickers, workers):
     """나스닥100과 안 겹치는 S&P500 종목의 시가총액·현재가를 채운다.
     market_cap 을 못 구한 종목은 나중에 ETF 처럼 거래대금으로 대충
@@ -271,7 +358,8 @@ def fetch_sp500_quotes(tickers, workers):
             px = money((d.get("PreviousClose") or {}).get("value"))
             return tk, cap, px
         except Exception as e:                        # noqa: BLE001
-            log(f"  ! S&P500 quote lookup failed for {tk}: {e}")
+            if not nasdaq_down():                     # 전면 장애면 같은 줄이 수백 번 찍힌다
+                log(f"  ! S&P500 quote lookup failed for {tk}: {e}")
             return tk, None, None
     out = {}
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -887,7 +975,7 @@ def classify(tk, sector, industry, cfg):
     return 9, "unclassified"
 
 
-def resolve_themes(tickers, cfg, cache_path):
+def resolve_themes(tickers, cfg, cache_path, members=None):
     known = {}
     if os.path.exists(cache_path):
         known = json.load(open(cache_path))
@@ -904,9 +992,14 @@ def resolve_themes(tickers, cfg, cache_path):
             log(f"  ! sector lookup failed for {tk}: {e}")
             return tk, None, None
 
+    unresolved = set()                                 # 조회 실패 — 저장하지 않고 다음 실행에서 다시 묻는다
     if missing:
         with ThreadPoolExecutor(max_workers=4) as ex:
             for tk, sector, industry in ex.map(one, missing):
+                if sector is None and industry is None:
+                    unresolved.add(tk)
+                    hint = (members or {}).get(tk, {})
+                    sector, industry = hint.get("sector_hint"), hint.get("industry_hint")
                 known[tk] = {"sector": sector, "industry": industry}
 
     assign = {}
@@ -919,7 +1012,8 @@ def resolve_themes(tickers, cfg, cache_path):
         assign[tk] = theme
         if theme == 9:
             log(f"  ! {tk} could not be classified (sector={info.get('sector')}, industry={info.get('industry')})")
-    json.dump(known, open(cache_path, "w"), indent=1, ensure_ascii=False, sort_keys=True)
+    json.dump({t: v for t, v in known.items() if t not in unresolved},
+              open(cache_path, "w"), indent=1, ensure_ascii=False, sort_keys=True)
     return assign, known
 
 
@@ -1149,6 +1243,21 @@ def parse_money(v):
 
 
 def fetch_history(tk, frm, to, assetclass="stocks"):
+    """나스닥이 전면 장애일 때만 같은 기간을 야후에서 받는다. 아직 안 끝난 봉은 버린다."""
+    try:
+        return _history_from_nasdaq(tk, frm, to, assetclass)
+    except RuntimeError:
+        if not nasdaq_down():
+            raise
+    day = datetime.timedelta(days=1)
+    f, t = datetime.date.fromisoformat(frm), datetime.date.fromisoformat(to)
+    crypto = assetclass == "crypto"
+    last = (datetime.datetime.now(datetime.timezone.utc).date() - day) if crypto else expected_us_session()
+    rows = fetch_yahoo(f"{tk}-USD" if crypto else tk, f, t + day)
+    return {d: row for d, row in rows.items() if d <= last}
+
+
+def _history_from_nasdaq(tk, frm, to, assetclass):
     url = (f"https://api.nasdaq.com/api/quote/{tk}/historical"
            f"?assetclass={assetclass}&fromdate={frm}&todate={to}&limit=99999")
     rows = ((get_json(url).get("data") or {}).get("tradesTable") or {}).get("rows") or []
@@ -1188,7 +1297,8 @@ def fetch_yahoo(tk, frm, to):
     instrument (it has done so for AMZN). Close-only."""
     p1 = int(datetime.datetime.combine(frm, datetime.time()).timestamp())
     p2 = int(datetime.datetime.combine(to, datetime.time()).timestamp())
-    url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{tk}"
+    # 복수 클래스 주식은 야후에서 점 대신 하이픈을 쓴다 (BRK.B -> BRK-B)
+    url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{tk.replace('.', '-')}"
            f"?period1={p1}&period2={p2}&interval=1d")
     # 야후는 공용 HEADERS 의 크롬 UA(버전이 짧은 가짜 크롬)를 봇으로 보고 429 를
     # 돌려준다 — 이 탓에 보충이 매번 조용히 실패해 왔다. 단순 UA 는 통과한다.
@@ -2036,6 +2146,7 @@ def main():
         cap, px = quotes.get(t, (None, None))
         if cap: m["market_cap"] = cap
         if px: m["quote_px"] = px
+    apply_cap_cache({**nasdaq_members, **new_sp500}, os.path.join(a.cache, "market_caps.json"))
     usdkrw = fetch_usdkrw_rate()
     kospi_members = fetch_kospi100(usdkrw, os.path.join(a.cache, "kospi_industries.json"))
     extra_members = fetch_extra_assets()
@@ -2053,7 +2164,8 @@ def main():
     # (KOSPI는 자체 WICS 업종 라벨 -> 테마 매핑을 거친다); ETF/crypto/gold는
     # 고정된 테마 하나씩(11/12/13) — "업종"이라는 개념이 안 맞는 자산이라서다.
     us_stocks = list(nasdaq_members) + list(new_sp500)
-    themes, _ = resolve_themes(us_stocks, cfg, os.path.join(a.cache, "sectors.json"))
+    themes, _ = resolve_themes(us_stocks, cfg, os.path.join(a.cache, "sectors.json"),
+                               {**new_sp500, **nasdaq_members})
     themes.update(resolve_kospi_themes(kospi_members, cfg, os.path.join(a.cache, "kospi_industries.json")))
     themes.update({t: (12 if m["asset_class"] == "crypto" else 13 if m["asset_class"] == "commodity" else 11)
                    for t, m in extra_members.items()})
