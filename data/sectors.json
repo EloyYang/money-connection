@@ -209,6 +209,13 @@
   "theme": 2,
   "why": "industry:Computer Communications Equipment"
  },
+ "ANT": {
+  "industry": "Services-Prepackaged Software",
+  "sec": true,
+  "sector": "Technology",
+  "theme": 3,
+  "why": "sector:Technology"
+ },
  "AON": {
   "industry": "Specialty Insurers",
   "sector": "Finance",
@@ -1152,10 +1159,11 @@
   "why": "override"
  },
  "FERG": {
-  "industry": "Miscellaneous",
-  "sector": "Miscellaneous",
-  "theme": 9,
-  "why": "sector:Miscellaneous"
+  "industry": "Wholesale-Hardware & Plumbing & Heating Equipment & Supplies",
+  "sec": true,
+  "sector": "Industrials",
+  "theme": 8,
+  "why": "sector:Industrials"
  },
  "FFIV": {
   "industry": "Computer Communications Equipment",
@@ -1757,6 +1765,13 @@
   "theme": 4,
   "why": "industry:Military/Government/Technical"
  },
+ "LNG": {
+  "industry": "Natural Gas Distribution",
+  "sec": true,
+  "sector": "Utilities",
+  "theme": 8,
+  "why": "industry:Natural Gas Distribution"
+ },
  "LNT": {
   "industry": "Power Generation",
   "sector": "Utilities",
@@ -1852,6 +1867,13 @@
   "sector": "Finance",
   "theme": 5,
   "why": "industry:Finance: Consumer Services"
+ },
+ "MDLN": {
+  "industry": "Surgical & Medical Instruments & Apparatus",
+  "sec": true,
+  "sector": "Industrials",
+  "theme": 7,
+  "why": "industry:Surgical & Medical Instruments & Apparatus"
  },
  "MDLZ": {
   "industry": "Packaged Foods",
@@ -2453,6 +2475,13 @@
   "theme": 7,
   "why": "industry:Medical/Dental Instruments"
  },
+ "ROIV": {
+  "industry": "Pharmaceutical Preparations",
+  "sec": true,
+  "sector": "Industrials",
+  "theme": 7,
+  "why": "industry:Pharmaceutical Preparations"
+ },
  "ROK": {
   "industry": "Industrial Machinery/Components",
   "sector": "Industrials",
@@ -2532,10 +2561,11 @@
   "why": "industry:Packaged Foods"
  },
  "SKYD": {
-  "industry": "N/A",
-  "sector": "N/A",
-  "theme": 9,
-  "why": "unclassified"
+  "industry": "Television Broadcasting Stations",
+  "sec": true,
+  "sector": "Telecommunications",
+  "theme": 5,
+  "why": "industry:Television Broadcasting Stations"
  },
  "SLB": {
   "industry": "Oilfield Services/Equipment",
@@ -3006,10 +3036,11 @@
   "why": "industry:Biotechnology: Pharmaceutical Preparations"
  },
  "VYLR": {
-  "industry": "N/A",
-  "sector": "N/A",
-  "theme": 9,
-  "why": "unclassified"
+  "industry": "Agricultural Production-Crops",
+  "sec": true,
+  "sector": "Consumer Staples",
+  "theme": 6,
+  "why": "sector:Consumer Staples"
  },
  "VZ": {
   "industry": "Telecommunications Equipment",
