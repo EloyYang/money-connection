@@ -1,0 +1,1016 @@
+{
+ "as_of": "Dec 24, 2026",
+ "fetched": "2026-12-26",
+ "members": {
+  "AAPL": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Computer Hardware",
+   "market_cap": 0.0,
+   "name": "Apple Inc.",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "ABNB": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Diversified Commercial Services",
+   "market_cap": 0.0,
+   "name": "Airbnb",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "ADBE": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Adobe Inc.",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "ADI": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Analog Devices",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "ADP": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Diversified Commercial Services",
+   "market_cap": 0.0,
+   "name": "Automatic Data Processing",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "ADSK": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Autodesk",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "AEP": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Electric Utilities",
+   "market_cap": 0.0,
+   "name": "American Electric Power",
+   "quote_px": null,
+   "sector_hint": "Utilities",
+   "source": "nasdaq_stock"
+  },
+  "ALAB": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Astera Labs",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "AMAT": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Applied Materials",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "AMD": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Advanced Micro Devices",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "AMGN": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Biotechnology",
+   "market_cap": 0.0,
+   "name": "Amgen",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "AMZN": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Catalog/Specialty Distribution",
+   "market_cap": 0.0,
+   "name": "Amazon",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "ANT": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Anthropic",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "APP": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "AppLovin",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "ARM": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Arm Holdings",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "ASML": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Industrial Machinery",
+   "market_cap": 0.0,
+   "name": "ASML Holding",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "AVGO": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Broadcom",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "AXON": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Ordnance & Accessories",
+   "market_cap": 0.0,
+   "name": "Axon Enterprise",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "BKNG": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Transportation Services",
+   "market_cap": 0.0,
+   "name": "Booking Holdings",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "BKR": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Oil Equipment & Services",
+   "market_cap": 0.0,
+   "name": "Baker Hughes",
+   "quote_px": null,
+   "sector_hint": "Energy",
+   "source": "nasdaq_stock"
+  },
+  "CCEP": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Soft Drinks",
+   "market_cap": 0.0,
+   "name": "Coca-Cola Europacific Partners",
+   "quote_px": null,
+   "sector_hint": "Consumer Staples",
+   "source": "nasdaq_stock"
+  },
+  "CDNS": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Cadence Design Systems",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "CEG": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Electric Utilities",
+   "market_cap": 0.0,
+   "name": "Constellation Energy",
+   "quote_px": null,
+   "sector_hint": "Utilities",
+   "source": "nasdaq_stock"
+  },
+  "CMCSA": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Cable & Other Pay Television Services",
+   "market_cap": 0.0,
+   "name": "Comcast",
+   "quote_px": null,
+   "sector_hint": "Telecommunications",
+   "source": "nasdaq_stock"
+  },
+  "COST": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Department/Specialty Retail Stores",
+   "market_cap": 0.0,
+   "name": "Costco",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "CPRT": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Retail",
+   "market_cap": 0.0,
+   "name": "Copart",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "CRWD": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "CrowdStrike",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "CSCO": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Computer Communications Equipment",
+   "market_cap": 0.0,
+   "name": "Cisco",
+   "quote_px": null,
+   "sector_hint": "Telecommunications",
+   "source": "nasdaq_stock"
+  },
+  "CSX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Railroads",
+   "market_cap": 0.0,
+   "name": "CSX Corporation",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "CTAS": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Garments & Clothing",
+   "market_cap": 0.0,
+   "name": "Cintas",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "DASH": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "DoorDash",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "DDOG": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Datadog",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "EXC": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Power Generation",
+   "market_cap": 0.0,
+   "name": "Exelon",
+   "quote_px": null,
+   "sector_hint": "Utilities",
+   "source": "nasdaq_stock"
+  },
+  "FANG": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Oil & Gas Production",
+   "market_cap": 0.0,
+   "name": "Diamondback Energy",
+   "quote_px": null,
+   "sector_hint": "Energy",
+   "source": "nasdaq_stock"
+  },
+  "FAST": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Construction & Materials",
+   "market_cap": 0.0,
+   "name": "Fastenal",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "FER": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Military, Government, Technical",
+   "market_cap": 0.0,
+   "name": "Ferrovial",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "FTNT": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Computer Peripheral Equipment",
+   "market_cap": 0.0,
+   "name": "Fortinet",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "GEHC": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Medical Electronics",
+   "market_cap": 0.0,
+   "name": "GE HealthCare",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "GILD": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Biotechnology",
+   "market_cap": 0.0,
+   "name": "Gilead Sciences",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "GM": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Automobiles",
+   "market_cap": 0.0,
+   "name": "General Motors",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "GOOG": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Alphabet Inc. (Class C)",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "GOOGL": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Alphabet Inc. (Class A)",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "HLT": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Hotels and Motels",
+   "market_cap": 0.0,
+   "name": "Hilton Worldwide",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "HON": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Diversified Industrials",
+   "market_cap": 0.0,
+   "name": "Honeywell Technologies",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "HONA": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Aerospace",
+   "market_cap": 0.0,
+   "name": "Honeywell Aerospace",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "IDXX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Biotechnology",
+   "market_cap": 0.0,
+   "name": "Idexx Laboratories",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "INTC": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Intel",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "INTU": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Computer Software",
+   "market_cap": 0.0,
+   "name": "Intuit",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "ISRG": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Industrial Specialties",
+   "market_cap": 0.0,
+   "name": "Intuitive Surgical",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "KDP": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Soft Drinks",
+   "market_cap": 0.0,
+   "name": "Keurig Dr Pepper",
+   "quote_px": null,
+   "sector_hint": "Consumer Staples",
+   "source": "nasdaq_stock"
+  },
+  "KLAC": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Electronic Components",
+   "market_cap": 0.0,
+   "name": "KLA Corporation",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "KMB": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Personal Products",
+   "market_cap": 0.0,
+   "name": "Kimberly-Clark",
+   "quote_px": null,
+   "sector_hint": "Consumer Staples",
+   "source": "nasdaq_stock"
+  },
+  "LIN": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Major Chemicals",
+   "market_cap": 0.0,
+   "name": "Linde plc",
+   "quote_px": null,
+   "sector_hint": "Basic Materials",
+   "source": "nasdaq_stock"
+  },
+  "LITE": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Communication Equipment",
+   "market_cap": 0.0,
+   "name": "Lumentum",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "LRCX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Industrial Machinery",
+   "market_cap": 0.0,
+   "name": "Lam Research",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "MAR": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Hotels and Motels",
+   "market_cap": 0.0,
+   "name": "Marriott International",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "MDLN": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Medical Equipment",
+   "market_cap": 0.0,
+   "name": "Medline Inc.",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "MDLZ": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Packaged Foods",
+   "market_cap": 0.0,
+   "name": "Mondelez International",
+   "quote_px": null,
+   "sector_hint": "Consumer Staples",
+   "source": "nasdaq_stock"
+  },
+  "MELI": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Catalog/Specialty Distribution",
+   "market_cap": 0.0,
+   "name": "Mercado Libre",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "META": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Meta Platforms",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "MNST": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Soft Drinks",
+   "market_cap": 0.0,
+   "name": "Monster Beverage",
+   "quote_px": null,
+   "sector_hint": "Consumer Staples",
+   "source": "nasdaq_stock"
+  },
+  "MPWR": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Monolithic Power Systems",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "MRNA": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Biotechnology",
+   "market_cap": 0.0,
+   "name": "Moderna",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "MRVL": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Marvell Technology",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "MSFT": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Microsoft",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "MSTR": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "MicroStrategy",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "MU": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Micron Technology",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "NBIS": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Computer Services",
+   "market_cap": 0.0,
+   "name": "Nebius Group",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "NFLX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Consumer Electronics",
+   "market_cap": 0.0,
+   "name": "Netflix, Inc.",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "NVDA": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Nvidia",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "NXPI": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "NXP Semiconductors",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "ORLY": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Specialty Retailers",
+   "market_cap": 0.0,
+   "name": "O'Reilly Automotive",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "PANW": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Computer Peripheral Equipment",
+   "market_cap": 0.0,
+   "name": "Palo Alto Networks",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "PAYX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Diversified Commercial Services",
+   "market_cap": 0.0,
+   "name": "Paychex",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "PCAR": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Motor Vehicles",
+   "market_cap": 0.0,
+   "name": "Paccar",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "PDD": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "EDP Services",
+   "market_cap": 0.0,
+   "name": "PDD Holdings",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "PEP": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Soft Drinks",
+   "market_cap": 0.0,
+   "name": "PepsiCo",
+   "quote_px": null,
+   "sector_hint": "Consumer Staples",
+   "source": "nasdaq_stock"
+  },
+  "PLTR": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Palantir Technologies",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "PYPL": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Diversified Commercial Services",
+   "market_cap": 0.0,
+   "name": "PayPal",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "QCOM": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Qualcomm",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "REGN": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Biotechnology",
+   "market_cap": 0.0,
+   "name": "Regeneron Pharmaceuticals",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "RKLB": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Aerospace",
+   "market_cap": 0.0,
+   "name": "Rocket Lab",
+   "quote_px": null,
+   "sector_hint": "Industrials",
+   "source": "nasdaq_stock"
+  },
+  "ROP": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Roper Technologies",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "ROST": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Clothing/Shoe/Accessory Stores",
+   "market_cap": 0.0,
+   "name": "Ross Stores",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "SBUX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Restaurants",
+   "market_cap": 0.0,
+   "name": "Starbucks",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "SHOP": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Shopify",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "SNDK": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Electronic Components",
+   "market_cap": 0.0,
+   "name": "Sandisk",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "SNPS": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Synopsys",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "SPCX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Telecommunications Services",
+   "market_cap": 0.0,
+   "name": "SpaceX",
+   "quote_px": null,
+   "sector_hint": "Telecommunications",
+   "source": "nasdaq_stock"
+  },
+  "STX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Electronic Components",
+   "market_cap": 0.0,
+   "name": "Seagate Technology",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "TER": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Teradyne",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "TMUS": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Telecommunications Services",
+   "market_cap": 0.0,
+   "name": "T-Mobile US",
+   "quote_px": null,
+   "sector_hint": "Telecommunications",
+   "source": "nasdaq_stock"
+  },
+  "TRI": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Thomson Reuters",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "TSLA": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Automobiles",
+   "market_cap": 0.0,
+   "name": "Tesla, Inc.",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "TTWO": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Miscellaneous Amusement & Recreation Services",
+   "market_cap": 0.0,
+   "name": "Take-Two Interactive",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "TXN": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Semiconductors",
+   "market_cap": 0.0,
+   "name": "Texas Instruments",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "VRTX": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Biotechnology",
+   "market_cap": 0.0,
+   "name": "Vertex Pharmaceuticals",
+   "quote_px": null,
+   "sector_hint": "Health Care",
+   "source": "nasdaq_stock"
+  },
+  "WDAY": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Software",
+   "market_cap": 0.0,
+   "name": "Workday, Inc.",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "WDC": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Electronic Components",
+   "market_cap": 0.0,
+   "name": "Western Digital",
+   "quote_px": null,
+   "sector_hint": "Technology",
+   "source": "nasdaq_stock"
+  },
+  "WMT": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Department/Specialty Retail Stores",
+   "market_cap": 0.0,
+   "name": "Walmart",
+   "quote_px": null,
+   "sector_hint": "Consumer Discretionary",
+   "source": "nasdaq_stock"
+  },
+  "XEL": {
+   "asset_class": "us_stock",
+   "currency": "USD",
+   "industry_hint": "Conventional Electricity",
+   "market_cap": 0.0,
+   "name": "Xcel Energy",
+   "quote_px": null,
+   "sector_hint": "Utilities",
+   "source": "nasdaq_stock"
+  }
+ }
+}

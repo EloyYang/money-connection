@@ -115,25 +115,69 @@ def get_text(url, encoding="utf-8", retries=4, timeout=30, headers=None):
 # 1. membership
 # --------------------------------------------------------------------------
 NDX_MIN_MEMBERS = 95
+NDX_CACHE_DAYS = 3         # 명단은 1년에 몇 번만 바뀐다 — 이 안에 받은 게 있으면 위키백과를 부르지 않는다
+
+# 위키백과는 브라우저인 척하는 자동 요청을 429 로 막는다. 자동 요청임을 밝히고 적게 부른다.
+WIKI_HEADERS = {"User-Agent": "index-dashboard-bot/1.0 (daily static build; python-urllib)", "Accept": "text/html"}
 
 
-def fetch_constituents():
-    """1순위 나스닥 API, 막히면 위키백과 구성종목 표. 둘 다 안 되면 명단 없이
-    지수를 계산할 수 없으므로 빌드를 멈춘다(기존 배포본은 그대로 남는다)."""
+def fetch_constituents(cache_path=None):
+    """나스닥 API -> 최근에 저장한 명단 -> 위키백과 -> 오래된 명단 순으로 쓴다.
+    네 가지가 다 안 될 때만 빌드를 멈춘다(기존 배포본은 그대로 남는다)."""
     try:
-        return _constituents_from_nasdaq()
+        out, as_of = _constituents_from_nasdaq()
+        _save_ndx_roster(cache_path, out, as_of)
+        return out, as_of
     except Exception as e:                            # noqa: BLE001
-        log(f"  ! 나스닥100 명단을 나스닥에서 못 받아 왔습니다 ({e}) — 위키백과로 대체합니다")
-    out = _constituents_from_wikipedia()
-    if len(out) < NDX_MIN_MEMBERS:
-        raise RuntimeError(f"위키백과 나스닥100 종목이 {len(out)}개뿐 — 페이지 구조가 바뀐 것으로 보임")
-    as_of = expected_us_session().strftime("%b %d, %Y")
-    log(f"Nasdaq-100 members: {len(out)} (위키백과, {as_of})")
-    return out, as_of
+        log(f"  ! 나스닥100 명단을 나스닥에서 못 받아 왔습니다 ({e})")
+
+    cached, as_of, age = _load_ndx_roster(cache_path)
+    if cached and age <= NDX_CACHE_DAYS:
+        log(f"Nasdaq-100 members: {len(cached)} ({age}일 전에 저장한 명단)")
+        return cached, as_of
+    try:
+        out = _constituents_from_wikipedia()
+        if len(out) < NDX_MIN_MEMBERS:
+            raise RuntimeError(f"종목이 {len(out)}개뿐 — 페이지 구조가 바뀐 것으로 보임")
+        as_of = expected_us_session().strftime("%b %d, %Y")
+        _save_ndx_roster(cache_path, out, as_of)
+        log(f"Nasdaq-100 members: {len(out)} (위키백과, {as_of})")
+        return out, as_of
+    except Exception as e:                            # noqa: BLE001
+        if not cached:
+            raise
+        log(f"  ! 위키백과에서도 못 받아 왔습니다 ({e})")
+    print(f"::warning::나스닥100 명단을 새로 받지 못해 {age}일 전 명단을 씁니다", flush=True)
+    return cached, as_of
+
+
+def _load_ndx_roster(path):
+    """(명단, 기준일, 며칠 됐는지). 없거나 깨졌으면 명단이 None."""
+    try:
+        d = json.load(open(path))
+        age = (datetime.date.today() - datetime.date.fromisoformat(d["fetched"])).days
+        if len(d["members"]) >= NDX_MIN_MEMBERS:
+            return d["members"], d["as_of"], age
+    except Exception:                                 # noqa: BLE001
+        pass
+    return None, None, None
+
+
+def _save_ndx_roster(path, members, as_of):
+    if not path or len(members) < NDX_MIN_MEMBERS:
+        return
+    # 시세·시총은 매일 바뀌고 market_caps.json 이 따로 맡으므로 명단에는 남기지 않는다
+    rows = {t: {**m, "market_cap": 0.0, "quote_px": None} for t, m in members.items()}
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump({"fetched": datetime.date.today().isoformat(), "as_of": as_of, "members": rows},
+                  f, ensure_ascii=False, indent=1, sort_keys=True)
+    os.replace(tmp, path)
 
 
 def _constituents_from_wikipedia():
-    html = get_text("https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies")
+    html = get_text("https://en.wikipedia.org/wiki/List_of_NASDAQ-100_companies",
+                    retries=2, headers=WIKI_HEADERS)
     i = html.index('id="constituents"')
     table = html[i:html.index("</table>", i)]
     out = {}
@@ -248,7 +292,7 @@ def _fetch_sp500_from_wikipedia():
     네이버에서 긁는 것과 같은 방식(HTML 표 파싱)이라 SPY 쪽보다 페이지
     구조 변경에 더 취약하다 — 그래서 1순위가 아니라 예비다."""
     html = get_text("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
-                    headers={"User-Agent": UA})
+                    retries=2, headers=WIKI_HEADERS)
     i = html.index('id="constituents"')
     j = html.index("</table>", i)
     table = html[i:j]
@@ -300,6 +344,12 @@ def fetch_sp500(cache_path=None):
             log("  이전에 받아 둔 명단도 없어 이번 빌드에서는 S&P500 을 건너뜁니다.")
             out = {}
     elif source == "SPY 보유 종목":
+        # 위키백과가 막힌 날 이름이 지저분한 표기로 되돌아가지 않도록 지난 이름을 먼저 입힌다
+        if cache_path and os.path.exists(cache_path):
+            old = json.load(open(cache_path))
+            for tk, m in out.items():
+                if (old.get(tk) or {}).get("cusip") == m["cusip"]:
+                    m["name"] = old[tk]["name"]
         # SPY 자료의 이름은 종종 지저분하다(예: "&"가 "+"로 깨져 나온다).
         # 위키백과에서 더 정갈한 이름을 한 번 더 받아 덮어쓴다 — 명단(핵심)은
         # 이미 SPY 로 확보했으니, 이 시도가 실패해도 무해하게 넘어간다.
@@ -491,31 +541,57 @@ def _13f_parse(url):
     return out
 
 
-def _resolve_cusips(cusips, cusip_to_ticker):
-    """CUSIP -> 티커. 이미 아는 것(S&P500 보유 목록에서 얻은 CUSIP)은 그대로
-    쓰고, 모르는 것만(펀드가 우리 638종목 유니버스 밖의 뭔가를 들고 있을 때)
-    OpenFIGI(무료, 키 없이도 됨)에 배치로 물어본다."""
-    out = {c: cusip_to_ticker[c] for c in cusips if cusip_to_ticker.get(c)}
-    unknown = [c for c in cusips if c not in out]
-    for i in range(0, len(unknown), 10):               # 인증 없이는 요청당 최대 10개
-        batch = unknown[i:i + 10]
-        body = json.dumps([{"idType": "ID_CUSIP", "idValue": c} for c in batch]).encode()
+FIGI_INTERVAL = 2.6        # 키 없는 한도가 분당 25회다
+FIGI_WAIT_BUDGET = 300     # 429 를 기다리는 데 빌드 한 번에 쓸 수 있는 총 시간(초)
+_figi_waited = 0.0
+
+
+def _figi_batch(batch):
+    """CUSIP 최대 10개를 조회한다. 429 면 한도가 풀릴 때까지 기다렸다 다시 묻는다."""
+    global _figi_waited
+    body = json.dumps([{"idType": "ID_CUSIP", "idValue": c} for c in batch]).encode()
+    for attempt in range(3):
         req = urllib.request.Request("https://api.openfigi.com/v3/mapping", data=body,
                                      headers={"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
-                results = json.loads(r.read())
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or attempt == 2:
+                raise
+            hdr = e.headers or {}
+            try: wait = float(hdr.get("Retry-After") or hdr.get("ratelimit-reset") or 60)
+            except ValueError: wait = 60.0
+            wait = min(max(wait, 5.0), 60.0)
+            if _figi_waited + wait > FIGI_WAIT_BUDGET:
+                raise
+            _figi_waited += wait
+            time.sleep(wait)
+
+
+def _resolve_cusips(cusips, cusip_to_ticker):
+    """CUSIP -> 티커, 그리고 조회 자체가 실패한 CUSIP 집합. 이미 아는 것은 그대로
+    쓰고 모르는 것만 OpenFIGI(무료, 키 없이도 됨)에 배치로 물어본다. "조회했지만
+    티커가 없는 자산"과 "조회를 못 한 자산"은 다르다 — 뒤의 것만 다시 받아야 한다."""
+    out = {c: cusip_to_ticker[c] for c in cusips if cusip_to_ticker.get(c)}
+    unknown = sorted(c for c in cusips if c not in out)
+    failed = set()
+    for i in range(0, len(unknown), 10):               # 인증 없이는 요청당 최대 10개
+        batch = unknown[i:i + 10]
+        try:
+            results = _figi_batch(batch)
         except Exception as e:                          # noqa: BLE001
             log(f"  ! OpenFIGI CUSIP 조회 실패: {e}")
-            time.sleep(2)
+            failed.update(batch)
+            time.sleep(FIGI_INTERVAL)
             continue
         for cusip, res in zip(batch, results):
             data = res.get("data") or []
             us = next((x for x in data if x.get("exchCode") == "US"), None) or (data[0] if data else None)
             if us and us.get("ticker"):
                 out[cusip] = us["ticker"]
-        time.sleep(1.5)                                 # 무료 한도(분당 25회) 안에서 여유 있게
-    return out
+        time.sleep(FIGI_INTERVAL)
+    return out, failed
 
 
 def _13f_deadline_crossed(since, today):
@@ -540,6 +616,7 @@ def fetch_13f(cusip_to_ticker, cache_path=None, max_age_days=20):
     나왔는데도 며칠을 더 묵은 캐시를 쓰게 될 수 있다 — 그래서 캐시가
     max_age_days 안이어도, 마지막으로 받은 뒤로 분기 마감일(대략 2/14,
     5/15, 8/14, 11/14)을 하나라도 지났으면 무조건 다시 받는다."""
+    cached = {}
     if cache_path and os.path.exists(cache_path):
         try:
             cached = json.load(open(cache_path))
@@ -547,12 +624,20 @@ def fetch_13f(cusip_to_ticker, cache_path=None, max_age_days=20):
             today = datetime.date.today()
             # 전부 실패한 결과(펀드 0개)는 신선해도 안 쓴다 — 그걸 캐시로 믿으면
             # 진짜 장애(예: User-Agent 차단)가 계속 숨겨진다.
-            if (cached.get("funds") and (today - checked).days < max_age_days
+            # 티커 조회가 일부 실패한 결과(unresolved > 0, 옛 캐시는 표시가 없음)도 다시 받는다.
+            if (cached.get("funds") and cached.get("unresolved") == 0 and (today - checked).days < max_age_days
                     and not _13f_deadline_crossed(checked, today)):
                 log(f"13F: 캐시가 최근({cached['checked_at']})이고 그 뒤로 분기 마감일도 없어 그대로 씁니다")
                 return cached
         except Exception:                                # noqa: BLE001
             pass
+
+    # 지난번에 알아낸 티커는 다시 묻지 않는다 — 빠진 것만 조회하게 된다
+    known_cusips = {row["cusip"]: row["ticker"] for f in cached.get("funds", [])
+                    for k in ("holdings", "dropped", "added", "trimmed")
+                    for row in f.get(k, []) if row.get("ticker")}
+    known_cusips.update({c: t for c, t in cusip_to_ticker.items() if t})
+    unresolved = set()
 
     funds_out = []
     # 공통 표에서 "직전 분기엔 몇 개 펀드가 들고 있었는지"를 보여주려고, 펀드
@@ -638,9 +723,11 @@ def fetch_13f(cusip_to_ticker, cache_path=None, max_age_days=20):
                              - (prev_holdings[c]["value"] / prev_total * 100)
             )[:HOLDINGS_CAP]
 
-            tk_map = _resolve_cusips(
+            tk_map, failed = _resolve_cusips(
                 set(top_cusips) | set(top_dropped_cusips) | set(top_added_cusips) | set(top_trimmed_cusips),
-                cusip_to_ticker)
+                known_cusips)
+            unresolved |= failed
+            known_cusips.update(tk_map)
 
             # 직전 분기 대비 비중·평가액·주식수가 어떻게 바뀌었는지 — 그냥
             # "덜 갖고 있다"가 아니라 "주가가 올라 비중만 줄었나, 실제로
@@ -700,6 +787,9 @@ def fetch_13f(cusip_to_ticker, cache_path=None, max_age_days=20):
                 f"추이 {len(history)}개 분기 ({cur_period})")
         except Exception as e:                           # noqa: BLE001
             log(f"  ! 13F {name} 조회 실패: {e}")
+            old = next((f for f in cached.get("funds", []) if f["cik"] == cik), None)
+            if old:                                      # 이 펀드만 지난 결과로 채운다
+                funds_out.append(old)
 
     # 공통 보유 / 최근 공통 이탈: 티커를 알아낸 것만 센다(CUSIP 만 있고 티커를
     # 못 찾은 자산은 우리 유니버스와 비교할 수 없어 제외).
@@ -735,6 +825,7 @@ def fetch_13f(cusip_to_ticker, cache_path=None, max_age_days=20):
 
     out = {
         "checked_at": datetime.date.today().isoformat(),
+        "unresolved": len(unresolved),                   # 0 이 아니면 다음 빌드에서 다시 조회한다
         "funds": funds_out,
         "common_holdings": common_holdings,
         "common_dropped": common_dropped,
@@ -743,7 +834,7 @@ def fetch_13f(cusip_to_ticker, cache_path=None, max_age_days=20):
     }
     log(f"13F: {len(funds_out)}/{len(THIRTEENF_FUNDS)}개 펀드 · "
         f"공통 보유 {len(common_holdings)}개 · 공통 신규 {len(common_added)}개 · "
-        f"공통 이탈 {len(common_dropped)}개 · 공통 비중축소 {len(common_trimmed)}개")
+        f"공통 이탈 {len(common_dropped)}개 · 공통 비중축소 {len(common_trimmed)}개 · 조회 실패 {len(unresolved)}개")
     if cache_path and funds_out:
         tmp = cache_path + ".tmp"
         json.dump(out, open(tmp, "w"), ensure_ascii=False)
@@ -2132,7 +2223,7 @@ def main():
     cfg = load_theme_config()
 
     # ---- membership: Nasdaq-100 + S&P500 + KOSPI100 + ETF/crypto/gold ----
-    nasdaq_members, index_date = fetch_constituents()
+    nasdaq_members, index_date = fetch_constituents(os.path.join(a.cache, "ndx_roster.json"))
     nasdaq_tickers = set(nasdaq_members)
     sp500_members = fetch_sp500(os.path.join(a.cache, "sp500_roster.json"))
     # SPY 보유 목록에서 얻은 CUSIP -> 티커 매핑 — 13F 보유내역(CUSIP 기준)을
