@@ -4547,7 +4547,7 @@ function renderFundamentals(tk){
 
   renderPeers(tk);
   document.getElementById('fund-src').textContent =
-    `연간 재무제표 ${f.periods ? f.periods.filter(Boolean).join(' / ') : ''} · 출처 Nasdaq (${f.fetched} 수집)`;
+    `연간 재무제표 ${f.periods ? f.periods.filter(Boolean).join(' / ') : ''} · 출처 ${f.src || 'Nasdaq'} (${f.fetched} 수집)`;
 }
 
 function openDrawer(d, peers, keepScroll){

@@ -374,19 +374,37 @@ def fetch_sp500(cache_path=None):
     return out
 
 
-def apply_cap_cache(us_members, cache_path):
-    """새로 받은 시가총액은 저장하고, 못 받은 종목은 마지막 값을 쓴다. 이게 없으면
-    거래대금 근사로 넘어가 지수 가중치와 노드 크기가 크게 틀어진다."""
+def apply_cap_cache(us_members, fresh, series, cache_path):
+    """나스닥에서 새로 받은 시가총액(fresh)은 기준일과 함께 저장한다. 못 받은 종목은
+    마지막 시가총액에 그 뒤의 주가 변화를 곱하고, 저장된 값도 없으면 SEC 공시의
+    주식 수 x 종가로 구한다. 그것도 안 되면 거래대금 근사가 그대로 남는다."""
     caps = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
-    reused = 0
+    scaled, from_sec = 0, []
     for t, m in us_members.items():
-        if m["market_cap"]:
-            caps[t] = m["market_cap"]
-        elif caps.get(t):
-            m["market_cap"] = caps[t]
-            reused += 1
-    if reused:
-        log(f"  시가총액 {reused}개는 마지막으로 받은 값을 씁니다")
+        rows = series.get(t)
+        if not rows:
+            continue
+        last = max(rows)
+        if t in fresh:
+            caps[t] = {"cap": m["market_cap"], "date": last.isoformat()}
+            continue
+        c = caps.get(t)
+        if not c:
+            shares = sec_shares(t)
+            if shares:
+                caps[t] = {"cap": round(shares * rows[last][3]), "date": last.isoformat()}
+                m["market_cap"] = caps[t]["cap"]
+                from_sec.append(t)
+            continue
+        base = max((d for d in rows if d.isoformat() <= c["date"]), default=None)
+        ratio = rows[last][3] / rows[base][3] if base and rows[base][3] else 1.0
+        # 액면분할이 한쪽 시세에만 반영됐을 때 시총이 몇 배로 튀는 것을 막는다
+        m["market_cap"] = c["cap"] * (ratio if 0.4 < ratio < 2.5 else 1.0)
+        scaled += 1
+    if scaled:
+        log(f"시가총액 {scaled}개는 마지막 값에 주가 변화를 반영했습니다")
+    if from_sec:
+        log(f"시가총액 {len(from_sec)}개는 SEC 공시 주식 수로 구했습니다: {', '.join(from_sec)}")
     caps = {t: caps[t] for t in us_members if t in caps}
     with open(cache_path, "w") as f:
         json.dump(caps, f, indent=1, sort_keys=True)
@@ -907,6 +925,21 @@ def _kospi_from_legacy_table(usdkrw):
     return out
 
 
+def _kospi_codes_from_mobile():
+    """네이버 모바일 API 의 KOSPI100 구성종목 코드."""
+    codes = []
+    for page in range(1, 6):
+        rows = get_json(f"https://m.stock.naver.com/api/index/KPI100/enrollStocks?page={page}&pageSize=50",
+                        retries=2, timeout=15)
+        codes += [x["itemCode"] for x in rows if re.fullmatch(r"\d{6}", x.get("itemCode", ""))]
+        if len(rows) < 50:
+            break
+    codes = sorted(set(codes))
+    if not 90 <= len(codes) <= 110:
+        raise RuntimeError(f"KOSPI100 종목이 {len(codes)}개 — 응답 구조가 바뀐 것으로 보임")
+    return codes
+
+
 def _kospi_from_quote_api(codes, usdkrw, workers=6):
     """명단을 이미 알고 있을 때 쓰는 길: 종목별 모바일 API 두 개로 이름·현재가·
     시가총액을 채운다. 구성종목 "목록"을 주는 API 는 더 이상 없지만(지수
@@ -952,12 +985,19 @@ def fetch_kospi100(usdkrw, seed_path=None):
     끝낸다. (2)로 도는 동안은 신규 편입·제외가 반영되지 않는 게 대가다."""
     try:
         live = _kospi_from_legacy_table(usdkrw)
-    except Exception as e:                            # noqa: BLE001
+    except Exception:                                 # noqa: BLE001 - 410 이 평소 상태다
         live = {}
-        log(f"  ! 네이버 구성종목 표를 못 받았습니다 ({e})")
     if live:
         log(f"KOSPI100 members: {len(live)}")
         return live
+
+    try:
+        out = _kospi_from_quote_api(_kospi_codes_from_mobile(), usdkrw)
+        if len(out) >= 90:
+            log(f"KOSPI100 members: {len(out)} (네이버 모바일 명단)")
+            return out
+    except Exception as e:                            # noqa: BLE001
+        log(f"  ! 네이버 모바일 명단도 못 받았습니다 ({e})")
 
     codes = []
     if seed_path and os.path.exists(seed_path):
@@ -984,20 +1024,27 @@ def resolve_kospi_themes(kospi_members, cfg, cache_path):
     cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
     codes = list(kospi_members)
     # entries cached before the dividend field was added are bare strings
-    missing = [c for c in codes if not isinstance(cache.get(c), dict)]
+    missing = [c for c in codes if not isinstance(cache.get(c), dict) or not cache[c].get("industry")]
     if missing:
         log(f"looking up WICS industry for {len(missing)} new KOSPI ticker(s)")
 
+    # 업종명이 있던 PC 종목 페이지가 사라져(302) 모바일 API 의 업종 코드표로 읽는다
+    names = {}
+    if missing:
+        try:
+            d = get_json("https://m.stock.naver.com/api/stocks/industry?page=1&pageSize=100", retries=2, timeout=15)
+            names = {str(g["no"]): g["name"].strip() for g in d["groups"]}
+        except Exception as e:                        # noqa: BLE001
+            log(f"  ! 네이버 업종 목록을 못 받았습니다 ({e})")
+
     def one(code):
         try:
-            html = get_text(f"https://finance.naver.com/item/main.naver?code={code}",
-                            encoding="utf-8", retries=3, timeout=20)
-            m = re.search(r'업종명\s*:\s*<a[^>]*>([^<]+)</a>', html)
-            # same page carries 배당수익률 — free, and the defensive/income
-            # profile is dishonest if only US names have a dividend
-            y = re.search(r'배당수익률[\s\S]{0,300}?<em[^>]*>([\d.]+)</em>', html)
-            return code, {"industry": m.group(1).strip() if m else None,
-                          "yield": float(y.group(1)) if y else None}
+            d = get_json(f"https://m.stock.naver.com/api/stock/{code}/integration", retries=2, timeout=15)
+            info = {t.get("code"): t.get("value") for t in d.get("totalInfos", [])}
+            # 배당수익률도 함께 받는다 — 미국 종목에만 배당이 있으면 방어주 성격 비교가 치우친다
+            y = re.search(r"[\d.]+", str(info.get("dividendYieldRatio") or ""))
+            return code, {"industry": names.get(str(d.get("industryCode"))),
+                          "yield": float(y.group(0)) if y else None}
         except Exception as e:                        # noqa: BLE001
             log(f"  ! industry lookup failed for {code}: {e}")
             return code, {"industry": None, "yield": None}
@@ -1070,7 +1117,9 @@ def resolve_themes(tickers, cfg, cache_path, members=None):
     known = {}
     if os.path.exists(cache_path):
         known = json.load(open(cache_path))
-    missing = [t for t in tickers if t not in known]
+    # 분류가 안 된 종목은 SEC 업종으로 한 번 더 물어본다(sec 표시가 있으면 이미 물어본 것)
+    missing = [t for t in tickers if t not in known
+               or (known[t].get("theme") == 9 and not known[t].get("sec"))]
     if missing:
         log(f"looking up sector/industry for {len(missing)} new ticker(s): {', '.join(missing)}")
 
@@ -1080,18 +1129,24 @@ def resolve_themes(tickers, cfg, cache_path, members=None):
             sd = (d.get("data") or {}).get("summaryData") or {}
             return tk, (sd.get("Sector") or {}).get("value"), (sd.get("Industry") or {}).get("value")
         except Exception as e:                        # noqa: BLE001
-            log(f"  ! sector lookup failed for {tk}: {e}")
+            if not nasdaq_down():
+                log(f"  ! sector lookup failed for {tk}: {e}")
             return tk, None, None
 
     unresolved = set()                                 # 조회 실패 — 저장하지 않고 다음 실행에서 다시 묻는다
     if missing:
         with ThreadPoolExecutor(max_workers=4) as ex:
             for tk, sector, industry in ex.map(one, missing):
-                if sector is None and industry is None:
-                    unresolved.add(tk)
-                    hint = (members or {}).get(tk, {})
-                    sector, industry = hint.get("sector_hint"), hint.get("industry_hint")
-                known[tk] = {"sector": sector, "industry": industry}
+                rec = {"sector": sector, "industry": industry}
+                if classify(tk, sector, industry, cfg)[0] == 9:
+                    sector, industry = sec_industry(tk)
+                    if sector or industry:
+                        rec = {"sector": sector, "industry": industry, "sec": True}
+                    else:
+                        unresolved.add(tk)
+                        hint = (members or {}).get(tk, {})
+                        rec = {"sector": hint.get("sector_hint"), "industry": hint.get("industry_hint")}
+                known[tk] = rec
 
     assign = {}
     for tk in tickers:
@@ -1106,6 +1161,187 @@ def resolve_themes(tickers, cfg, cache_path, members=None):
     json.dump({t: v for t, v in known.items() if t not in unresolved},
               open(cache_path, "w"), indent=1, ensure_ascii=False, sort_keys=True)
     return assign, known
+
+
+# --------------------------------------------------------------------------
+# 2a-2. SEC EDGAR — 나스닥이 막혔을 때 업종·주식 수·재무제표를 대신 받는 곳
+# --------------------------------------------------------------------------
+_sec_ciks = None
+_sec_facts = {}
+
+
+def _sec_json(url):
+    time.sleep(0.2)                                    # SEC 한도는 초당 10회
+    return _get_json(url, 2, 30, {"User-Agent": SEC_UA})
+
+
+def _sec_cik(tk):
+    global _sec_ciks
+    if _sec_ciks is None:
+        try:
+            _sec_ciks = {v["ticker"]: v["cik_str"]
+                         for v in _sec_json("https://www.sec.gov/files/company_tickers.json").values()}
+        except Exception as e:                        # noqa: BLE001
+            log(f"  ! SEC 티커 목록을 못 받았습니다: {e}")
+            _sec_ciks = {}
+    return _sec_ciks.get(tk.replace(".", "-"))
+
+
+def sec_facts(tk):
+    if tk not in _sec_facts:
+        cik = _sec_cik(tk)
+        try:
+            _sec_facts[tk] = (_sec_json(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json")
+                              .get("facts") or {}) if cik else {}
+        except Exception as e:                        # noqa: BLE001
+            log(f"  ! SEC 공시 조회 실패 {tk}: {e}")
+            _sec_facts[tk] = {}
+    return _sec_facts[tk]
+
+
+def sec_shares(tk):
+    """최근 발행주식 수. 클래스가 여럿인 회사는 표지 주식 수가 클래스별로 쪼개져
+    빠지므로 희석 가중평균 주식 수를 쓴다. 반년 넘은 값은 믿지 않는다."""
+    facts = sec_facts(tk)
+    oldest = (datetime.date.today() - datetime.timedelta(days=200)).isoformat()
+    for ns, tag in (("dei", "EntityCommonStockSharesOutstanding"),
+                    ("us-gaap", "WeightedAverageNumberOfDilutedSharesOutstanding")):
+        rows = (((facts.get(ns) or {}).get(tag) or {}).get("units") or {}).get("shares") or []
+        rows = [x for x in rows if x["end"] >= oldest and x["val"] > 0]
+        if rows:
+            return max(rows, key=lambda x: (x["end"], x.get("start", ""), x["filed"]))["val"]
+    return None
+
+
+def _sic_sector(sic):
+    """SIC 코드의 대분류 -> themes.json 의 sector_fallback 이름."""
+    n = int(sic or 0) // 100
+    for lo, hi, name in ((1, 9, "Consumer Staples"), (10, 14, "Energy"), (15, 17, "Industrials"), (20, 21, "Consumer Staples"),
+                         (22, 39, "Industrials"), (40, 47, "Industrials"), (48, 48, "Telecommunications"),
+                         (49, 49, "Utilities"), (50, 51, "Industrials"), (52, 59, "Consumer Discretionary"),
+                         (60, 64, "Finance"), (65, 65, "Real Estate"), (67, 67, "Finance"),
+                         (73, 73, "Technology"), (80, 80, "Health Care"), (70, 89, "Consumer Discretionary")):
+        if lo <= n <= hi:
+            return name
+    return None
+
+
+def sec_industry(tk):
+    cik = _sec_cik(tk)
+    if not cik:
+        return None, None
+    try:
+        d = _sec_json(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
+        return _sic_sector(d.get("sic")), d.get("sicDescription") or None
+    except Exception as e:                            # noqa: BLE001
+        log(f"  ! SEC 업종 조회 실패 {tk}: {e}")
+        return None, None
+
+
+SEC_TAGS = {
+    # 고객계약 매출은 금융회사에서 전체 매출의 일부라 맨 뒤에 둔다
+    "revenue": ("Revenues", "RevenuesNetOfInterestExpense", "RevenueFromContractWithCustomerExcludingAssessedTax"),
+    "op_income": ("OperatingIncomeLoss",),
+    "net_income": ("NetIncomeLoss", "ProfitLoss"),
+    "liabilities": ("Liabilities",),
+    "lt_debt": ("LongTermDebtNoncurrent",),
+    "cash": ("CashAndCashEquivalentsAtCarryingValue",),
+    "equity": ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"),
+    "assets": ("Assets",),
+}
+
+
+def sec_statements(tk):
+    """SEC XBRL 로 연간·분기 재무제표를 나스닥과 같은 모양(천 달러)으로 만든다.
+    4분기는 따로 공시되지 않아 연간에서 9개월 누적을 뺀다. 없는 항목은 비워 둔다."""
+    gaap = sec_facts(tk).get("us-gaap") or {}
+    day = datetime.date.fromisoformat
+
+    def usd(tag):
+        return ((gaap.get(tag) or {}).get("units") or {}).get("USD") or []
+
+    def flows(key):
+        """({연간 종료일: 값}, {분기 종료일: 값}). 앞 태그를 우선하고 빈 기간만 뒤 태그로 채운다."""
+        year, quarter = {}, {}
+        for tag in SEC_TAGS[key]:
+            spans = {}
+            for x in sorted((x for x in usd(tag) if x.get("start")), key=lambda x: x["filed"]):
+                spans[(x["start"], x["end"])] = x["val"]          # 정정 공시가 있으면 나중 것
+            y, q, nine = {}, {}, {}
+            for (st, en), v in spans.items():
+                n = (day(en) - day(st)).days
+                if 340 <= n <= 380: y[en] = (st, v)
+                elif 75 <= n <= 105: q[en] = v
+                elif 255 <= n <= 290: nine[st] = v
+            for en, (st, v) in y.items():
+                if en not in q and st in nine: q[en] = v - nine[st]
+            for en, (st, v) in y.items(): year.setdefault(en, v)
+            for en, v in q.items(): quarter.setdefault(en, v)
+        return year, quarter
+
+    def stock(key):
+        out = {}
+        for tag in SEC_TAGS[key]:
+            rows = {}
+            for x in sorted((x for x in usd(tag) if not x.get("start")), key=lambda x: x["filed"]):
+                rows[x["end"]] = x["val"]
+            for en, v in rows.items(): out.setdefault(en, v)
+        return out
+
+    rev, op, net = flows("revenue"), flows("op_income"), flows("net_income")
+    st = {k: stock(k) for k in ("liabilities", "lt_debt", "cash", "equity", "assets")}
+    for en, v in st["assets"].items():                 # 부채 총계를 따로 안 적는 회사가 많다
+        if en not in st["liabilities"] and en in st["equity"]:
+            st["liabilities"][en] = v - st["equity"][en]
+    k = lambda v: None if v is None else v / 1000.0
+    label = lambda en: f"{day(en).month}/{day(en).day}/{day(en).year}"
+
+    def ends(i):
+        e = sorted(set(net[i]) | set(rev[i]), reverse=True)[:4]
+        return e + [None] * (4 - len(e))
+    ys, qs = ends(0), ends(1)
+    for i in range(1, 4):                              # 중간 분기가 비면 그 앞은 "최근 4분기"가 아니다
+        if qs[i] and (not qs[i - 1] or (day(qs[i - 1]) - day(qs[i])).days > 110):
+            qs[i] = None
+    if not qs[0] or (datetime.date.today() - day(qs[0])).days > 300:
+        return None                                    # 최근 공시가 없으면(해외 기업 등) 쓰지 않는다
+    f = {"periods": [e and label(e) for e in ys], "q_periods": [e and label(e) for e in qs]}
+    for name, src in (("revenue", rev), ("op_income", op), ("net_income", net)):
+        f[name] = [k(src[0].get(e)) for e in ys]
+        f["q_" + name] = [k(src[1].get(e)) for e in qs]
+    # 공시의 단위 입력 실수(천 배)를 걸러낸다 — 이익이 매출·자산보다 터무니없이 크면 비운다
+    size = max((abs(v) for v in f["revenue"] + f["q_revenue"] + [k(v) for v in st["assets"].values()] if v), default=0)
+    for name in ("op_income", "net_income", "q_op_income", "q_net_income"):
+        f[name] = [None if v is not None and size and abs(v) > size else v for v in f[name]]
+    for name in st:
+        f[name] = [k(st[name].get(e)) for e in ys]
+    f["q_liabilities"] = [k(st["liabilities"].get(e)) for e in qs]
+    f["q_cash"] = [k(st["cash"].get(e)) for e in qs]
+    return f
+
+
+def _period_key(label):
+    try: return datetime.datetime.strptime(label, "%m/%d/%Y").date()
+    except (TypeError, ValueError): return datetime.date.min
+
+
+def sec_fundamentals(tk, old):
+    """나스닥이 막힌 날의 재무 갱신. SEC 에 더 새로운 분기가 있거나 기존 값이 비었을
+    때만 재무제표를 바꾸고, SEC 에 없는 목표주가·추정치·배당은 지난 값을 지킨다."""
+    new = sec_statements(tk)
+    if not new:
+        return old
+    if old and any(old.get("revenue") or []) and any(old.get("q_revenue") or []):
+        if _period_key(new["q_periods"][0]) <= _period_key((old.get("q_periods") or [None])[0]):
+            return old
+    base = {"v": FUND_SCHEMA, "target": None, "range52": None, "yield": None, "div": None,
+            "eps": [], "eps_ttm": None, "surprise": [], "fc_year": [], "fc_qtr": []}
+    f = {**base, **(old or {}), **new, "fetched": datetime.date.today().isoformat(), "src": "SEC"}
+    if f["eps_ttm"] is None:
+        ni, sh = f["q_net_income"], sec_shares(tk)
+        if sh and all(v is not None for v in ni):
+            f["eps_ttm"] = round(sum(ni) * 1000 / sh, 2)
+    return f
 
 
 # --------------------------------------------------------------------------
@@ -1215,13 +1451,22 @@ def fetch_fundamentals(tickers, cache_path, max_refresh, workers):
         try:
             return tk, fetch_fundamentals_one(tk), None
         except Exception as e:                        # noqa: BLE001
-            return tk, None, str(e)
+            if not nasdaq_down():
+                return tk, None, str(e)
+        try:
+            f = sec_fundamentals(tk, cache.get(tk))
+            return tk, f, None if f else "나스닥 무응답, SEC 에도 최근 재무제표 없음"
+        except Exception as e:                        # noqa: BLE001
+            return tk, None, f"SEC 재무제표 해석 실패: {e}"
 
     if todo:
         with ThreadPoolExecutor(max_workers=workers) as ex:
             for tk, data, err in ex.map(one, todo):
                 if data: cache[tk] = data
                 else: log(f"  ! fundamentals failed for {tk}: {err}")
+    from_sec = [t for t in todo if (cache.get(t) or {}).get("src") == "SEC" and cache[t]["fetched"] == today]
+    if from_sec:
+        log(f"  재무제표 {len(from_sec)}개는 SEC 공시로 갱신: {', '.join(from_sec)}")
     cache = {t: v for t, v in cache.items() if t in set(tickers)}   # drop removed members
     json.dump(cache, open(cache_path, "w"), separators=(",", ":"), ensure_ascii=False, sort_keys=True)
     return cache
@@ -1429,21 +1674,48 @@ TOPOFF_SOURCES = ("nasdaq_stock", "nasdaq_etf")
 US_CLOSE_GRACE_MIN = 30
 
 
+def us_market_holidays(year):
+    """뉴욕증권거래소 정기 휴장일. 토요일에 걸리면 금요일, 일요일이면 월요일로 옮기고,
+    새해 첫날이 토요일이면 쉬지 않는다."""
+    D, day = datetime.date, datetime.timedelta(days=1)
+    def nth(month, weekday, n):                       # n 번째 요일, n=-1 이면 그달의 마지막
+        if n > 0:
+            d = D(year, month, 1)
+            return d + day * ((weekday - d.weekday()) % 7 + 7 * (n - 1))
+        d = D(year, month + 1, 1) - day
+        return d - day * ((d.weekday() - weekday) % 7)
+    a, b, c = year % 19, year // 100, year % 100      # 부활절(그레고리력) — 성금요일 계산용
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    l = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    easter = D(year, (h + l - 7 * m + 114) // 31, (h + l - 7 * m + 114) % 31 + 1)
+    out = {nth(1, 0, 3), nth(2, 0, 3), easter - 2 * day, nth(5, 0, -1), nth(9, 0, 1), nth(11, 3, 4)}
+    for month, dd in ((1, 1), (6, 19), (7, 4), (12, 25)):
+        d = D(year, month, dd)
+        if d.weekday() == 5:
+            if month == 1: continue
+            d -= day
+        elif d.weekday() == 6:
+            d += day
+        out.add(d)
+    return out
+
+
 def expected_us_session(now=None):
     """지금 이미 마감됐어야 하는 가장 최근 미국 거래일(뉴욕 기준 평일).
 
     예전엔 "최신 날짜가 오늘보다 3일 넘게 오래됐을 때만" 야후를 불렀다.
     그런데 평일엔 하루만 뒤처지므로 그 조건이 거의 걸리지 않아, 나스닥이
     종가를 늦게 올리는 날마다 해외 일봉이 하루씩 밀린 채 배포됐다.
-    이제는 받아야 할 거래일 자체와 비교한다. 공휴일은 모르므로 휴장일엔
-    야후 요청이 한 번 헛돌 뿐 값은 바뀌지 않는다."""
+    이제는 받아야 할 거래일 자체와 비교한다. 정기 휴장일은 건너뛴다(임시
+    휴장은 모르므로 그날은 야후 요청이 한 번 헛돌 뿐 값은 바뀌지 않는다)."""
     from zoneinfo import ZoneInfo
     now = now or datetime.datetime.now(datetime.timezone.utc)
     et = now.astimezone(ZoneInfo("America/New_York"))
     d = et.date()
     if et.time() < datetime.time(16, US_CLOSE_GRACE_MIN):
         d -= datetime.timedelta(days=1)
-    while d.weekday() >= 5:
+    while d.weekday() >= 5 or d in us_market_holidays(d.year):
         d -= datetime.timedelta(days=1)
     return d
 
@@ -2237,7 +2509,8 @@ def main():
         cap, px = quotes.get(t, (None, None))
         if cap: m["market_cap"] = cap
         if px: m["quote_px"] = px
-    apply_cap_cache({**nasdaq_members, **new_sp500}, os.path.join(a.cache, "market_caps.json"))
+    us_members = {**nasdaq_members, **new_sp500}
+    fresh_caps = {t for t, m in us_members.items() if m["market_cap"]}
     usdkrw = fetch_usdkrw_rate()
     kospi_members = fetch_kospi100(usdkrw, os.path.join(a.cache, "kospi_industries.json"))
     extra_members = fetch_extra_assets()
@@ -2264,6 +2537,8 @@ def main():
     series, problems = fetch_all_prices(members, a.max_workers,
                                         cache_path=os.path.join(a.cache, "prices_cache.json"))
 
+    apply_cap_cache(us_members, fresh_caps, series, os.path.join(a.cache, "market_caps.json"))
+
     _to = datetime.date.today()
     _frm = _to - datetime.timedelta(days=int(YEARS * 365.25) + 5)
     factors = fetch_macro_factors(_frm, _to)
@@ -2285,6 +2560,12 @@ def main():
     fund_scope = [t for t in corr["tickers"] if t in us_fund_scope]
     fund = fetch_fundamentals(fund_scope, os.path.join(a.cache, "fundamentals.json"),
                               a.fundamentals_refresh, a.max_workers)
+    if nasdaq_down():                                  # 52주 범위는 시세만 있으면 매일 새로 구할 수 있다
+        since = _to - datetime.timedelta(days=365)
+        for t, f in fund.items():
+            recent = [row for d, row in series.get(t, {}).items() if d >= since]
+            if recent:
+                f["range52"] = f"${max(x[1] for x in recent):.2f}/${min(x[2] for x in recent):.2f}"
     thirteenf = fetch_13f(cusip_to_ticker, os.path.join(a.cache, "thirteenf_cache.json"))
     render(corr, px, oh, leaders, fund, macro, members, themes, index_date, problems, a.out, usdkrw,
            thirteenf=thirteenf)
